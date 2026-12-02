@@ -97,6 +97,10 @@ public final class QuotaWidget extends AppWidgetProvider {
                 int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, WIDE_WIDTH);
                 int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, DETAIL_HEIGHT);
                 views = render(context, name, snapshot, state, now, width, height, configured, visual);
+            } else if (sizes.size() == 1) {
+                SizeF size = sizes.get(0);
+                views = render(context, name, snapshot, state, now,
+                        size.getWidth(), size.getHeight(), configured, visual);
             } else {
                 Map<SizeF, RemoteViews> responsive = new LinkedHashMap<>();
                 for (SizeF size : sizes) {
@@ -106,6 +110,24 @@ public final class QuotaWidget extends AppWidgetProvider {
                 views = new RemoteViews(responsive);
             }
             manager.updateAppWidget(widgetId, views);
+        }
+    }
+
+    static void updateMotion(Context context, float angle, int level) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, QuotaWidget.class));
+        RemoteViews patch = new RemoteViews(context.getPackageName(), R.layout.quota_widget_compact);
+        patch.setFloat(R.id.quota_refresh_glyph, "setRotation", angle);
+        patch.setInt(R.id.quota_progress, "setProgress", Math.max(0, level));
+        for (int id : ids) {
+            List<SizeF> sizes = BundleCompat.getParcelableArrayList(manager.getAppWidgetOptions(id),
+                    AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF.class);
+            if (sizes != null && sizes.size() > 1) {
+                // A size-mapped RemoteViews owns actions on its children, not its root.
+                renderAll(context, manager, new int[]{id});
+            } else {
+                manager.partiallyUpdateAppWidget(id, patch);
+            }
         }
     }
 
@@ -172,7 +194,8 @@ public final class QuotaWidget extends AppWidgetProvider {
             lastUpdate = context.getString(R.string.widget_updated, format.format(fetched));
         }
         if (visual.refreshing()) {
-            status = context.getString(R.string.widget_refreshing);
+            status = context.getString(visual.state() == WidgetRefreshFeedback.State.QUEUED
+                    ? R.string.widget_refresh_queued : R.string.widget_refreshing);
         } else if (compact) {
             if (state.isEmpty() && visual.justUpdated()) {
                 status = context.getString(R.string.widget_recent_success);
@@ -203,12 +226,15 @@ public final class QuotaWidget extends AppWidgetProvider {
                 ? context.getString(R.string.widget_reset_short, reset) : reset);
         views.setTextViewText(R.id.quota_status, status);
         views.setViewVisibility(R.id.quota_status, status.isEmpty() ? View.GONE : View.VISIBLE);
-        int progressLevel = (int) Math.round(Math.min(ratio, 1.0) * 1000 * visual.fill());
-        views.setProgressBar(R.id.quota_progress, 1000, progressLevel, false);
+        int level = visual.barLevel() >= 0 ? visual.barLevel() : QuotaMotion.level(snapshot);
+        views.setProgressBar(R.id.quota_progress, QuotaMotion.MAX_LEVEL, Math.max(0, level), false);
+        views.setViewVisibility(R.id.quota_refresh_glyph, visual.spinning() ? View.INVISIBLE : View.VISIBLE);
+        views.setViewVisibility(R.id.quota_refresh_spinner, visual.spinning() ? View.VISIBLE : View.GONE);
         views.setFloat(R.id.quota_refresh_glyph, "setRotation", visual.rotation());
         views.setContentDescription(R.id.quota_refresh, context.getString(
-                !configured ? R.string.widget_setup : visual.refreshing()
-                        ? R.string.widget_refreshing : R.string.widget_refresh));
+                !configured ? R.string.widget_setup : visual.state() == WidgetRefreshFeedback.State.QUEUED
+                        ? R.string.widget_refresh_queued : visual.refreshing()
+                                ? R.string.widget_refreshing : R.string.widget_refresh));
         String progress = hasReadings ? context.getString(R.string.widget_progress, percentage)
                 : context.getString(R.string.widget_progress_empty);
         if (compact && !lastUpdate.isEmpty()) {

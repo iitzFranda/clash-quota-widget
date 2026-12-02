@@ -32,16 +32,11 @@
             android:layout_height="match_parent"
             android:contentDescription="@string/widget_refresh"
             android:focusable="true">
-            <ImageView
-                android:id="@+id/quota_refresh_glyph"
+            <include
+                layout="@layout/quota_refresh_icon"
                 android:layout_width="25dp"
                 android:layout_height="25dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:background="@drawable/quota_refresh_surface"
-                android:scaleType="fitCenter"
-                android:padding="3dp"
-                android:src="@drawable/ic_widget_refresh" />
+                android:layout_gravity="center" />
         </FrameLayout>
     </LinearLayout>
 

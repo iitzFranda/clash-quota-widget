@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_refresh_queued">待刷新</string>
+    <integer name="refresh_spin_period">720</integer>
+</resources>
