@@ -9,6 +9,11 @@
     <string name="widget_default_name">Clash 订阅</string>
     <string name="widget_description">查看 Clash 订阅的已用流量、到期日和重置时间</string>
     <string name="widget_refresh">刷新流量</string>
+    <string name="widget_recent_success">刚更新</string>
+    <string name="widget_waiting_vpn">待连 VPN</string>
+    <string name="widget_waiting_network">待联网</string>
+    <string name="widget_refresh_failed">更新失败</string>
+    <string name="widget_no_quota">无用量数据</string>
     <string name="widget_refreshing">刷新中…</string>
     <string name="widget_used">已使用</string>
     <string name="widget_expiry">订阅到期</string>
@@ -17,7 +22,7 @@
     <string name="widget_reset_short">重置 %1$s</string>
     <string name="widget_updated">更新于 %1$s</string>
     <string name="widget_pending">待同步</string>
-    <string name="widget_setup">请设置订阅</string>
+    <string name="widget_setup">点此设置订阅</string>
     <string name="widget_date_unavailable">未提供</string>
     <string name="widget_placeholder">—</string>
     <string name="widget_progress">已使用流量 %1$s</string>

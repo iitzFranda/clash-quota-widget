@@ -18,10 +18,8 @@ import android.widget.RemoteViews;
 import androidx.core.os.BundleCompat;
 
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +33,8 @@ public final class QuotaWidget extends AppWidgetProvider {
 
     private enum Layout { COMPACT, PORTRAIT, DETAIL, WIDE }
 
-    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MM.dd");
+    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MM/dd");
+    private static final DateTimeFormatter SHORT_YEAR_DATE = DateTimeFormatter.ofPattern("uu/MM/dd");
     private static final DateTimeFormatter FULL_DATE = DateTimeFormatter.ofPattern("uuuu.MM.dd");
     private static final DateTimeFormatter RESET_TIME = DateTimeFormatter.ofPattern("MM.dd · HH:mm");
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
@@ -84,16 +83,11 @@ public final class QuotaWidget extends AppWidgetProvider {
         String name = QuotaStore.name(context);
         String state = configured ? QuotaStore.status(context) : context.getString(R.string.widget_setup);
         ZonedDateTime now = ZonedDateTime.now();
-        if (snapshot != null && snapshot.reset > 0 && snapshot.reset <= now.toEpochSecond()) {
+        if (state.isEmpty() && snapshot != null && snapshot.reset > 0 && snapshot.reset <= now.toEpochSecond()) {
             state = context.getString(R.string.widget_pending);
         }
 
         WidgetRefreshFeedback.Visual visual = WidgetRefreshFeedback.currentVisual();
-        Map<Layout, RemoteViews> layouts = new EnumMap<>(Layout.class);
-        for (Layout layout : Layout.values()) {
-            layouts.put(layout, render(context, name, snapshot, state, now, layout, visual));
-        }
-
         for (int widgetId : widgetIds) {
             Bundle options = manager.getAppWidgetOptions(widgetId);
             List<SizeF> sizes = BundleCompat.getParcelableArrayList(options,
@@ -102,11 +96,12 @@ public final class QuotaWidget extends AppWidgetProvider {
             if (sizes == null || sizes.isEmpty()) {
                 int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, WIDE_WIDTH);
                 int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, DETAIL_HEIGHT);
-                views = layouts.get(layoutFor(width, height));
+                views = render(context, name, snapshot, state, now, width, height, configured, visual);
             } else {
                 Map<SizeF, RemoteViews> responsive = new LinkedHashMap<>();
                 for (SizeF size : sizes) {
-                    responsive.put(size, layouts.get(layoutFor(size.getWidth(), size.getHeight())));
+                    responsive.put(size, render(context, name, snapshot, state, now,
+                            size.getWidth(), size.getHeight(), configured, visual));
                 }
                 views = new RemoteViews(responsive);
             }
@@ -125,8 +120,9 @@ public final class QuotaWidget extends AppWidgetProvider {
     }
 
     private static RemoteViews render(Context context, String name, Snapshot snapshot, String state,
-                                      ZonedDateTime now, Layout layout,
+                                      ZonedDateTime now, float width, float height, boolean configured,
                                       WidgetRefreshFeedback.Visual visual) {
+        Layout layout = layoutFor(width, height);
         boolean compact = layout == Layout.COMPACT;
         int resource = switch (layout) {
             case COMPACT -> R.layout.quota_widget_compact;
@@ -134,6 +130,14 @@ public final class QuotaWidget extends AppWidgetProvider {
             case DETAIL, WIDE -> R.layout.quota_widget_detail;
         };
         RemoteViews views = new RemoteViews(context.getPackageName(), resource);
+        // Reserve the measured height for the text rows before growing the touch target.
+        int textHeight = switch (layout) {
+            case COMPACT -> 46;
+            case PORTRAIT -> 171;
+            case DETAIL, WIDE -> 100;
+        };
+        float headerHeight = Math.max(compact ? 20 : 26, Math.min(48, height - textHeight));
+        views.setViewLayoutHeight(R.id.quota_header, headerHeight, TypedValue.COMPLEX_UNIT_DIP);
         if (layout == Layout.WIDE) {
             views.setTextViewTextSize(R.id.quota_percent, TypedValue.COMPLEX_UNIT_SP, 37);
             views.setTextViewTextSize(R.id.quota_name, TypedValue.COMPLEX_UNIT_SP, 19);
@@ -153,24 +157,35 @@ public final class QuotaWidget extends AppWidgetProvider {
             volume += " GiB";
         }
 
-        ZoneId zone = now.getZone();
         String missingDate = hasReadings && !compact
                 ? context.getString(R.string.widget_date_unavailable) : empty;
         String expiry = snapshot != null && snapshot.expires > 0
-                ? dateAt(snapshot.expires - 1, zone, compact ? SHORT_DATE : FULL_DATE) : missingDate;
+                ? displayDate(snapshot.expires - 1, now, compact, FULL_DATE) : missingDate;
         String reset = snapshot != null && snapshot.reset > 0
-                ? dateAt(snapshot.reset, zone, compact ? SHORT_DATE : RESET_TIME) : missingDate;
-        String status = state == null ? "" : state;
+                ? displayDate(snapshot.reset, now, compact, RESET_TIME) : missingDate;
+        String status = state;
         String lastUpdate = "";
         if (snapshot != null && snapshot.fetched > 0) {
-            ZonedDateTime fetched = Instant.ofEpochSecond(snapshot.fetched).atZone(zone);
+            ZonedDateTime fetched = Instant.ofEpochSecond(snapshot.fetched).atZone(now.getZone());
             DateTimeFormatter format = fetched.toLocalDate().equals(now.toLocalDate())
                     ? CLOCK : RESET_TIME;
             lastUpdate = context.getString(R.string.widget_updated, format.format(fetched));
         }
         if (visual.refreshing()) {
             status = context.getString(R.string.widget_refreshing);
-        } else if (!compact && !lastUpdate.isEmpty()) {
+        } else if (compact) {
+            if (state.isEmpty() && visual.justUpdated()) {
+                status = context.getString(R.string.widget_recent_success);
+            } else {
+                status = switch (state) {
+                    case QuotaStore.WAITING -> context.getString(R.string.widget_waiting_vpn);
+                    case QuotaStore.OFFLINE -> context.getString(R.string.widget_waiting_network);
+                    case QuotaStore.FAILED -> context.getString(R.string.widget_refresh_failed);
+                    case QuotaStore.NO_QUOTA -> context.getString(R.string.widget_no_quota);
+                    default -> state;
+                };
+            }
+        } else if (!lastUpdate.isEmpty()) {
             status = status.isEmpty() ? lastUpdate : status + " · " + lastUpdate;
         }
 
@@ -190,9 +205,10 @@ public final class QuotaWidget extends AppWidgetProvider {
         views.setViewVisibility(R.id.quota_status, status.isEmpty() ? View.GONE : View.VISIBLE);
         int progressLevel = (int) Math.round(Math.min(ratio, 1.0) * 1000 * visual.fill());
         views.setProgressBar(R.id.quota_progress, 1000, progressLevel, false);
-        views.setFloat(R.id.quota_refresh, "setRotation", visual.rotation());
+        views.setFloat(R.id.quota_refresh_glyph, "setRotation", visual.rotation());
         views.setContentDescription(R.id.quota_refresh, context.getString(
-                visual.refreshing() ? R.string.widget_refreshing : R.string.widget_refresh));
+                !configured ? R.string.widget_setup : visual.refreshing()
+                        ? R.string.widget_refreshing : R.string.widget_refresh));
         String progress = hasReadings ? context.getString(R.string.widget_progress, percentage)
                 : context.getString(R.string.widget_progress_empty);
         if (compact && !lastUpdate.isEmpty()) {
@@ -201,19 +217,25 @@ public final class QuotaWidget extends AppWidgetProvider {
         views.setContentDescription(R.id.quota_progress, progress);
 
         Intent settings = new Intent(context, MainActivity.class);
-        views.setOnClickPendingIntent(R.id.quota_name, PendingIntent.getActivity(
-                context, 0, settings, PendingIntent.FLAG_IMMUTABLE));
+        PendingIntent openSettings = PendingIntent.getActivity(
+                context, 0, settings, PendingIntent.FLAG_IMMUTABLE);
+        views.setOnClickPendingIntent(android.R.id.background, openSettings);
         Intent refresh = new Intent(context, QuotaWidget.class).setAction(ACTION_REFRESH);
-        views.setOnClickPendingIntent(R.id.quota_refresh, PendingIntent.getBroadcast(
-                context, 0, refresh, PendingIntent.FLAG_IMMUTABLE));
+        views.setOnClickPendingIntent(R.id.quota_refresh, configured ? PendingIntent.getBroadcast(
+                context, 0, refresh, PendingIntent.FLAG_IMMUTABLE) : openSettings);
         return views;
     }
 
-    private static String dateAt(long timestamp, ZoneId zone, DateTimeFormatter format) {
-        return format.format(Instant.ofEpochSecond(timestamp).atZone(zone));
+    private static String displayDate(long epochSeconds, ZonedDateTime now, boolean compact,
+                                      DateTimeFormatter detailFormat) {
+        ZonedDateTime date = Instant.ofEpochSecond(epochSeconds).atZone(now.getZone());
+        if (!compact) {
+            return detailFormat.format(date);
+        }
+        return (date.getYear() == now.getYear() ? SHORT_DATE : SHORT_YEAR_DATE).format(date);
     }
 
-    private static String formatGiB(long bytes) {
+    static String formatGiB(long bytes) {
         double gib = bytes / 1_073_741_824.0;
         String value = String.format(java.util.Locale.US, "%,.1f", gib);
         return value.endsWith(".0") ? value.substring(0, value.length() - 2) : value;
