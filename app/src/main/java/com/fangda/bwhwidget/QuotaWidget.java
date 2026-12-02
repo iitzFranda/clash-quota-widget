@@ -132,7 +132,7 @@ public final class QuotaWidget extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), resource);
         // Reserve the measured height for the text rows before growing the touch target.
         int textHeight = switch (layout) {
-            case COMPACT -> 46;
+            case COMPACT -> 60; // Keep the date row above the launcher’s rounded corners.
             case PORTRAIT -> 171;
             case DETAIL, WIDE -> 100;
         };
