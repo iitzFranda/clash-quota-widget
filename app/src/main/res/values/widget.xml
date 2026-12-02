@@ -28,10 +28,12 @@
     <string name="widget_progress">已使用流量 %1$s</string>
     <string name="widget_progress_empty">暂无流量读数</string>
 
-    <color name="widget_ink">#122741</color>
-    <color name="widget_secondary_ink">#254057</color>
-    <color name="widget_track">#30254057</color>
-    <color name="widget_fill">#075C80</color>
+    <color name="app_canvas">#F9FAFA</color>
+    <color name="widget_surface">#F5E2EBEE</color>
+    <color name="widget_ink">#192D34</color>
+    <color name="widget_secondary_ink">#435962</color>
+    <color name="widget_track">#36435962</color>
+    <color name="widget_fill">#006986</color>
 
     <style name="WidgetText">
         <item name="android:includeFontPadding">false</item>

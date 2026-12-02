@@ -17,6 +17,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -44,9 +48,6 @@ import java.util.Locale;
 import java.util.UUID;
 
 public final class MainActivity extends Activity {
-    private static final int INK = Color.rgb(18, 39, 65);
-    private static final int BLUE = Color.rgb(7, 92, 128);
-    private static final int MUTED = Color.rgb(67, 91, 114);
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("MM.dd HH:mm");
 
     private static final DateTimeFormatter EXPIRY = DateTimeFormatter.ofPattern("uuuu.MM.dd");
@@ -66,7 +67,8 @@ public final class MainActivity extends Activity {
     private TextView expiry;
     private TextView lastSuccess;
     private ProgressBar progress;
-    private Button refresh;
+    private ImageButton refresh;
+    private boolean suggestPin;
     private EditText name;
     private EditText address;
     private TextView status;
@@ -96,7 +98,7 @@ public final class MainActivity extends Activity {
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setFocusableInTouchMode(true);
-        page.setBackgroundColor(Color.rgb(247, 250, 254));
+        page.setBackgroundColor(getColor(R.color.app_canvas));
         page.setOnApplyWindowInsetsListener((view, insets) -> {
             var bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             var keyboard = insets.getInsets(WindowInsets.Type.ime());
@@ -141,7 +143,7 @@ public final class MainActivity extends Activity {
     private void beginPage(String heading) {
         page.removeAllViews();
         ((ScrollView) page.getParent()).scrollTo(0, 0);
-        TextView title = text(heading, 24, INK);
+        TextView title = text(heading, 24, getColor(R.color.widget_ink));
         title.setTypeface(null, Typeface.BOLD);
         page.addView(title, margins(0, 20));
     }
@@ -150,7 +152,7 @@ public final class MainActivity extends Activity {
         editing = true;
         boolean configured = QuotaStore.configured(this);
         beginPage(configured ? "编辑订阅" : getString(R.string.app_name));
-        TextView addressLabel = text(getString(R.string.subscription_url_label), 14, INK);
+        TextView addressLabel = text(getString(R.string.subscription_url_label), 14, getColor(R.color.widget_ink));
         LinearLayout addressHeading = new LinearLayout(this);
         addressHeading.setGravity(Gravity.CENTER_VERTICAL);
         addressHeading.addView(addressLabel);
@@ -177,7 +179,7 @@ public final class MainActivity extends Activity {
         address.setHint(configured ? "链接已保存，留空沿用" : "粘贴 HTTPS 订阅链接");
         page.addView(address, margins(0, 18));
 
-        TextView nameLabel = text("订阅名称（选填）", 14, INK);
+        TextView nameLabel = text("订阅名称（选填）", 14, getColor(R.color.widget_ink));
         page.addView(nameLabel);
         name = new EditText(this);
         name.setId(View.generateViewId());
@@ -194,7 +196,7 @@ public final class MainActivity extends Activity {
         vpnOnly.setText("仅通过 VPN 刷新");
         vpnOnly.setChecked(QuotaStore.vpnOnly(this));
         page.addView(vpnOnly, margins(4, 0));
-        page.addView(text("关闭后可使用手机当前网络。", 12, MUTED), margins(3, 9));
+        page.addView(text("关闭后可使用手机当前网络。", 12, getColor(R.color.widget_secondary_ink)), margins(3, 9));
 
         Button save = action("保存并测试刷新", true);
         save.setOnClickListener(view -> save());
@@ -217,71 +219,115 @@ public final class MainActivity extends Activity {
     private void showHome() {
         clearEditorBackHandler();
         editing = false;
-        beginPage(getString(R.string.app_name));
+        beginPage("订阅用量");
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.quota_surface);
-        card.setPadding(dp(20), dp(18), dp(20), dp(18));
+        card.setPadding(dp(20), dp(10), dp(20), dp(20));
         page.addView(card, margins(0, 12));
 
-        subscription = text("", 19, INK);
-        subscription.setTypeface(null, Typeface.BOLD);
-        card.addView(subscription, margins(0, 14));
-        card.addView(text("已使用", 13, MUTED));
-        percentage = text("", 39, INK);
-        percentage.setTypeface(null, Typeface.BOLD);
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(header);
+
+        LinearLayout subscriptionSlot = new LinearLayout(this);
+        header.addView(subscriptionSlot, new LinearLayout.LayoutParams(0, -2, 1));
+        Button edit = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        edit.setMinWidth(0);
+        edit.setMinimumWidth(0);
+        edit.setMinHeight(dp(48));
+        edit.setPaddingRelative(0, 0, dp(8), 0);
+        edit.setAllCaps(false);
+        edit.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        edit.setSingleLine(true);
+        edit.setEllipsize(TextUtils.TruncateAt.END);
+        edit.setTextSize(18);
+        edit.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        edit.setTextColor(getColor(R.color.widget_ink));
+        edit.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_edit_subscription, 0);
+        edit.setCompoundDrawablePadding(dp(7));
+        edit.setOnClickListener(view -> showEditor());
+        subscriptionSlot.addView(edit, new LinearLayout.LayoutParams(-2, -2));
+        subscription = edit;
+
+        refresh = new ImageButton(this);
+        refresh.setImageResource(R.drawable.ic_widget_refresh);
+        refresh.setContentDescription("刷新用量");
+        refresh.setTooltipText("刷新用量");
+        var selectable = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectable, true);
+        refresh.setBackgroundResource(selectable.resourceId);
+        refresh.setOnClickListener(view -> requestRefresh());
+        header.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(48)));
+
+        card.addView(text("已使用", 14, getColor(R.color.widget_secondary_ink)), margins(18, 0));
+        percentage = text("", 52, getColor(R.color.widget_ink));
+        percentage.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        percentage.setLetterSpacing(-0.035f);
         percentage.setFontFeatureSettings("tnum");
-        card.addView(percentage);
-        capacity = text("", 16, INK);
+        percentage.setIncludeFontPadding(false);
+        card.addView(percentage, margins(2, 2));
+
+        capacity = text("", 16, getColor(R.color.widget_ink));
+        capacity.setFontFeatureSettings("tnum");
         card.addView(capacity);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setProgressDrawable(getDrawable(R.drawable.quota_progress));
         progress.setMax(1000);
         progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        var bar = margins(10, 16);
+        var bar = margins(12, 20);
         bar.height = dp(5);
         card.addView(progress, bar);
 
-        LinearLayout dates = new LinearLayout(this);
-        dates.setOrientation(LinearLayout.HORIZONTAL);
-        card.addView(dates);
-        reset = dateField(dates, "流量重置");
-        expiry = dateField(dates, "订阅到期");
-        lastSuccess = text("", 12, MUTED);
-        card.addView(lastSuccess, margins(14, 0));
+        reset = dateField(card, "流量重置");
+        expiry = dateField(card, "订阅到期");
 
-        status = text("", 15, INK);
+        lastSuccess = text("", 13, getColor(R.color.widget_secondary_ink));
+        lastSuccess.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        card.addView(lastSuccess, margins(14, 0));
+        status = text("", 14, getColor(R.color.widget_ink));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        page.addView(status, margins(2, 14));
+        card.addView(status, margins(4, 0));
 
         AppWidgetManager widgets = AppWidgetManager.getInstance(this);
-        ComponentName provider = new ComponentName(this, QuotaWidget.class);
-        boolean canPin = widgets.isRequestPinAppWidgetSupported();
-        boolean suggestPin = canPin && widgets.getAppWidgetIds(provider).length == 0;
-        refresh = action("刷新用量", !suggestPin);
-        refresh.setOnClickListener(view -> requestRefresh());
-        page.addView(refresh, margins(0, 10));
-        if (canPin) {
+        if (widgets.isRequestPinAppWidgetSupported()) {
+            ComponentName provider = new ComponentName(this, QuotaWidget.class);
+            suggestPin = widgets.getAppWidgetIds(provider).length == 0;
             Button pin = action("添加桌面小组件", suggestPin);
             pin.setOnClickListener(view -> widgets.requestPinAppWidget(provider, null, null));
-            page.addView(pin, suggestPin ? page.indexOfChild(refresh) : page.getChildCount(), margins(0, 10));
+            if (suggestPin) {
+                page.addView(pin, margins(0, 10));
+            } else {
+                page.addView(pin, new LinearLayout.LayoutParams(-2, -2));
+            }
         }
-        Button edit = action("编辑订阅", false);
-        edit.setOnClickListener(view -> showEditor());
-        page.addView(edit, margins(0, 0));
         page.requestFocus();
         updateHome();
     }
 
     private TextView dateField(LinearLayout parent, String label) {
-        LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        parent.addView(column, new LinearLayout.LayoutParams(0, -2, 1));
-        column.addView(text(label, 12, MUTED));
-        TextView value = text("", 15, INK);
-        column.addView(value, margins(2, 0));
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        parent.addView(row, margins(4, 4));
+        row.addView(text(label, 14, getColor(R.color.widget_secondary_ink)),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        TextView value = text("", 15, getColor(R.color.widget_ink));
+        value.setFontFeatureSettings("tnum");
+        row.addView(value);
         return value;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        AppWidgetManager widgets = AppWidgetManager.getInstance(this);
+        if (!editing && widgets.isRequestPinAppWidgetSupported()) {
+            boolean needsPin = widgets.getAppWidgetIds(new ComponentName(this, QuotaWidget.class)).length == 0;
+            if (needsPin != suggestPin) {
+                showHome();
+            }
+        }
     }
 
     @Override
@@ -341,10 +387,10 @@ public final class MainActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16), dp(14), dp(16), dp(8));
 
-        TextView title = text(getString(R.string.subscription_help_title), 16, INK);
+        TextView title = text(getString(R.string.subscription_help_title), 16, getColor(R.color.widget_ink));
         title.setTypeface(null, Typeface.BOLD);
         content.addView(title);
-        TextView steps = text(getString(R.string.subscription_help_steps), 14, MUTED);
+        TextView steps = text(getString(R.string.subscription_help_steps), 14, getColor(R.color.widget_secondary_ink));
         steps.setLineSpacing(dp(4), 1);
         content.addView(steps, margins(8, 6));
 
@@ -457,11 +503,20 @@ public final class MainActivity extends Activity {
             return;
         }
         Snapshot snapshot = QuotaStore.read(this);
-        subscription.setText(QuotaStore.name(this));
+        String label = QuotaStore.name(this);
+        subscription.setText(label);
+        subscription.setContentDescription("编辑订阅，" + label);
         String volume = snapshot == null ? "—" : QuotaWidget.formatGiB(snapshot.used) +
                 " / " + QuotaWidget.formatGiB(snapshot.total) + " GiB";
         double ratio = snapshot == null ? 0 : (double) snapshot.used / snapshot.total;
-        percentage.setText(snapshot == null ? "—" : String.format(Locale.US, "%.1f%%", ratio * 100));
+        if (snapshot == null) {
+            percentage.setText("—");
+        } else {
+            SpannableString amount = new SpannableString(String.format(Locale.US, "%.1f%%", ratio * 100));
+            amount.setSpan(new RelativeSizeSpan(0.6f), amount.length() - 1, amount.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            percentage.setText(amount);
+        }
         capacity.setText(volume);
         progress.setProgress((int) Math.round(1000 * Math.min(1, ratio)));
         if (snapshot == null) {
@@ -471,8 +526,12 @@ public final class MainActivity extends Activity {
             expiry.setText(snapshot.expires > 0 ? formatDate(snapshot.expires - 1, EXPIRY) : "未提供");
             reset.setText(snapshot.reset > 0 ? formatDate(snapshot.reset, STAMP) : "未提供");
         }
-        lastSuccess.setText(snapshot == null ? "尚无成功读数" :
-                "上次成功 " + formatDate(snapshot.fetched, STAMP));
+        if (snapshot != null) {
+            boolean justRead = pending == null && lastResult == WorkInfo.State.SUCCEEDED
+                    && QuotaStore.status(this).isEmpty();
+            lastSuccess.setText((justRead ? "已更新 · " : "更新于 ") + formatDate(snapshot.fetched, STAMP));
+        }
+        lastSuccess.setVisibility(snapshot == null ? View.GONE : View.VISIBLE);
         refresh.setEnabled(pending == null);
         refresh.setAlpha(pending == null ? 1f : 0.65f);
         boolean vpnRequired = QuotaStore.vpnOnly(this);
@@ -489,8 +548,6 @@ public final class MainActivity extends Activity {
                 message = snapshot == null ? "读取失败，请检查链接或网络后重试" : "刷新失败，显示上次成功的读数";
             } else if (snapshot != null && snapshot.reset > 0 && Instant.now().getEpochSecond() >= snapshot.reset) {
                 message = "已到流量重置时间，待同步";
-            } else if (lastResult == WorkInfo.State.SUCCEEDED && outcome.isEmpty() && snapshot != null) {
-                message = "读取成功 · 已用 " + volume;
             } else {
                 message = snapshot == null ? "链接已保存，可刷新获取用量" : "";
             }
@@ -509,14 +566,12 @@ public final class MainActivity extends Activity {
         button.setAllCaps(false);
         button.setTextSize(16);
         button.setMinHeight(dp(48));
-        button.setTextColor(primary ? Color.WHITE : BLUE);
+        int accent = getColor(R.color.widget_fill);
+        button.setTextColor(primary ? Color.WHITE : accent);
         GradientDrawable shape = new GradientDrawable();
         shape.setCornerRadius(dp(12));
-        shape.setColor(primary ? BLUE : Color.WHITE);
-        if (!primary) {
-            shape.setStroke(dp(1), Color.rgb(200, 216, 226));
-        }
-        int ripple = primary ? 0x32ffffff : 0x1f075c80;
+        shape.setColor(primary ? accent : Color.TRANSPARENT);
+        int ripple = primary ? 0x32ffffff : (accent & 0x00ffffff) | 0x1f000000;
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), shape, null));
         return button;
     }
