@@ -1,0 +1,8 @@
+<resources>
+    <style name="BwhAppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#F7FAFE</item>
+        <item name="android:colorAccent">#005C9B</item>
+    </style>
+</resources>

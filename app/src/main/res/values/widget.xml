@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">clash流量监控桌面组件</string>
+    <string name="subscription_url_label">订阅url</string>
+    <string name="subscription_help_button">订阅链接操作提示</string>
+    <string name="subscription_help_title">如何获取订阅链接</string>
+    <string name="subscription_help_steps">1. 在 FlClash 的「配置」列表中，打开目标订阅的菜单，点「复制链接」。\n2. 把同一个 HTTPS 链接粘贴到「订阅url」，点「保存并测试刷新」。</string>
+    <string name="subscription_help_close">知道了</string>
+    <string name="widget_default_name">Clash 订阅</string>
+    <string name="widget_description">查看 Clash 订阅的已用流量、到期日和重置时间</string>
+    <string name="widget_refresh">刷新流量</string>
+    <string name="widget_refreshing">刷新中…</string>
+    <string name="widget_used">已使用</string>
+    <string name="widget_expiry">订阅到期</string>
+    <string name="widget_reset">流量重置</string>
+    <string name="widget_expiry_short">到期 %1$s</string>
+    <string name="widget_reset_short">重置 %1$s</string>
+    <string name="widget_updated">更新于 %1$s</string>
+    <string name="widget_pending">待同步</string>
+    <string name="widget_setup">请设置订阅</string>
+    <string name="widget_date_unavailable">未提供</string>
+    <string name="widget_placeholder">—</string>
+    <string name="widget_progress">已使用流量 %1$s</string>
+    <string name="widget_progress_empty">暂无流量读数</string>
+
+    <color name="widget_ink">#122741</color>
+    <color name="widget_secondary_ink">#254057</color>
+    <color name="widget_track">#30254057</color>
+    <color name="widget_fill">#075C80</color>
+
+    <style name="WidgetText">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/widget_ink</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="WidgetText.Label">
+        <item name="android:textColor">@color/widget_secondary_ink</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="WidgetText.Value">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="WidgetText.Title" parent="WidgetText.Value">
+        <item name="android:letterSpacing">0.035</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="WidgetText.Metric" parent="WidgetText">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:letterSpacing">-0.035</item>
+        <item name="android:textSize">31sp</item>
+    </style>
+    <style name="WidgetText.Number" parent="WidgetText.Value">
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="WidgetText.Meta" parent="WidgetText.Label">
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">10sp</item>
+    </style>
+</resources>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/quota_surface"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="20dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/quota_name"
+            style="@style/WidgetText.Title"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:text="@string/widget_default_name"
+            android:textSize="13sp" />
+        <TextView
+            android:id="@+id/quota_status"
+            style="@style/WidgetText.Meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxWidth="62dp"
+            android:textSize="10sp" />
+        <ImageButton
+            android:id="@+id/quota_refresh"
+            android:layout_width="22dp"
+            android:layout_height="match_parent"
+            android:background="@drawable/quota_refresh_surface"
+            android:contentDescription="@string/widget_refresh"
+            android:scaleType="fitCenter"
+            android:padding="3dp"
+            android:src="@drawable/ic_widget_refresh" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="bottom"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/quota_percent"
+            style="@style/WidgetText.Metric"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_placeholder"
+            android:textSize="20sp" />
+        <TextView
+            style="@style/WidgetText.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="2dp"
+            android:text="@string/widget_used"
+            android:textSize="10sp" />
+        <TextView
+            android:id="@+id/quota_volume"
+            style="@style/WidgetText.Number"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="@string/widget_placeholder"
+            android:textSize="11sp" />
+    </LinearLayout>
+    <ProgressBar
+        android:id="@+id/quota_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_marginTop="3dp"
+        android:maxHeight="3dp"
+        android:minHeight="3dp"
+        android:progressDrawable="@drawable/quota_progress" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/quota_expiry"
+            style="@style/WidgetText.Meta"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/widget_placeholder"
+            android:textSize="10sp" />
+        <TextView
+            android:id="@+id/quota_reset"
+            style="@style/WidgetText.Meta"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="@string/widget_placeholder"
+            android:textSize="10sp" />
+    </LinearLayout>
+</LinearLayout>
