@@ -78,49 +78,11 @@
         android:layout_height="0dp"
         android:layout_weight="0.38" />
 
-    <LinearLayout
+    <include
+        layout="@layout/quota_dates_detail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <TextView
-            style="@style/WidgetText.Label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/widget_reset" />
-        <TextView
-            android:id="@+id/quota_cycle"
-            style="@style/WidgetText.Cycle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:visibility="gone" />
-    </LinearLayout>
-    <TextView
-        android:id="@+id/quota_reset"
-        android:maxLines="2"
-        style="@style/WidgetText.Number"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/widget_placeholder" />
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1.17" />
-
-    <TextView
-        style="@style/WidgetText.Label"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/widget_expiry" />
-    <TextView
-        android:id="@+id/quota_expiry"
-        style="@style/WidgetText.Number"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/widget_placeholder" />
-
+        android:layout_marginTop="5dp" />
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

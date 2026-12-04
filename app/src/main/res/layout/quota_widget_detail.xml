@@ -79,61 +79,11 @@
         android:maxHeight="4dp"
         android:minHeight="4dp"
         android:progressDrawable="@drawable/quota_progress" />
-    <LinearLayout
+    <include
+        layout="@layout/quota_dates_detail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-            <TextView
-                style="@style/WidgetText.Label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/widget_reset" />
-            <TextView
-                android:id="@+id/quota_cycle"
-                style="@style/WidgetText.Cycle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:visibility="gone" />
-        </LinearLayout>
-        <TextView
-            android:id="@+id/quota_reset"
-            style="@style/WidgetText.Number"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:maxLines="2"
-            android:text="@string/widget_placeholder" />
-    </LinearLayout>
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <TextView
-            style="@style/WidgetText.Label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/widget_expiry" />
-        <TextView
-            android:id="@+id/quota_expiry"
-            style="@style/WidgetText.Number"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:maxLines="2"
-            android:text="@string/widget_placeholder" />
-    </LinearLayout>
+        android:layout_marginTop="5dp" />
     <TextView
         android:id="@+id/quota_status"
         android:maxLines="2"
