@@ -20,8 +20,8 @@ public final class QuotaMotionTest {
     }
 
     @Test public void widgetLevelsRespectQuotaBounds() {
-        assertEquals(385, QuotaMotion.level(new Snapshot(385, 1000, 0, 0, 0)));
-        assertEquals(1000, QuotaMotion.level(new Snapshot(1002, 1000, 0, 0, 0)));
-        assertEquals(-1, QuotaMotion.level(new Snapshot(0, 0, 0, 0, 0)));
+        assertEquals(385, QuotaMotion.level(new Snapshot(385, 1000, 0, 0, 0, 0)));
+        assertEquals(1000, QuotaMotion.level(new Snapshot(1002, 1000, 0, 0, 0, 0)));
+        assertEquals(-1, QuotaMotion.level(new Snapshot(0, 0, 0, 0, 0, 0)));
     }
 }

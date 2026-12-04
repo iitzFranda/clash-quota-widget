@@ -27,6 +27,14 @@ public class SubscriptionClientTest {
         assertTrue(head.closed);
     }
 
+    @Test public void readsExplicitCycleBoundariesFromProvider() throws Exception {
+        Reply head = new Reply(200, Map.of("subscription-userinfo", USAGE,
+                "X-Subscription-Cycle-Start", "1880000000", "X-Subscription-Next-Reset", "1900000000"));
+        Snapshot snapshot = fetch(new ArrayList<>(), head);
+        assertEquals(1880000000L, snapshot.cycleStart);
+        assertEquals(1900000000L, snapshot.reset);
+    }
+
     @Test public void fallsBackToGetWhenHeadLacksHeadersOrIsUnsupported() throws Exception {
         for (int code : new int[]{200, 405, 501}) {
             Reply head = new Reply(code, Map.of());

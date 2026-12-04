@@ -52,7 +52,7 @@ final class SubscriptionClient {
                     throw new MissingQuota();
                 }
                 return QuotaHeaders.parse(usage, request.getHeaderField(QuotaHeaders.RESET),
-                        Instant.now().getEpochSecond());
+                        request.getHeaderField(QuotaHeaders.CYCLE_START), Instant.now().getEpochSecond());
             } finally {
                 request.disconnect();
             }

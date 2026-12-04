@@ -18,6 +18,8 @@
     <string name="widget_used">已使用</string>
     <string name="widget_expiry">订阅到期</string>
     <string name="widget_reset">流量重置</string>
+    <string name="widget_cycle_description">重置周期%1$s</string>
+    <string name="widget_estimated_cycle_description">重置周期%1$s，按一个日历月估算</string>
     <string name="widget_expiry_short">到期 %1$s</string>
     <string name="widget_reset_short">重置 %1$s</string>
     <string name="widget_updated">更新于 %1$s</string>

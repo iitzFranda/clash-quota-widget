@@ -90,7 +90,7 @@ final class QuotaStore {
         long total = store.getLong("total", 0);
         return total > 0 ? new Snapshot(store.getLong("used", 0), total,
                 store.getLong("expires", 0), store.getLong("reset", 0),
-                store.getLong("fetched", 0)) : null;
+                store.getLong("cycle_start", 0), store.getLong("fetched", 0)) : null;
     }
 
     static synchronized void finish(Context context, String revision, Snapshot result, String status) {
@@ -102,7 +102,7 @@ final class QuotaStore {
         if (result != null) {
             edit.putLong("used", result.used).putLong("total", result.total)
                     .putLong("expires", result.expires).putLong("reset", result.reset)
-                    .putLong("fetched", result.fetched);
+                    .putLong("cycle_start", result.cycleStart).putLong("fetched", result.fetched);
         }
         edit.apply();
     }
@@ -117,7 +117,7 @@ final class QuotaStore {
 
     private static void clearSnapshot(SharedPreferences.Editor edit) {
         edit.remove("used").remove("total").remove("expires").remove("reset")
-                .remove("fetched").remove("status");
+                .remove("cycle_start").remove("fetched").remove("status");
     }
 
     private static SecretKey secretKey() throws Exception {

@@ -78,13 +78,27 @@
         android:layout_height="0dp"
         android:layout_weight="0.38" />
 
-    <TextView
-        style="@style/WidgetText.Label"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/widget_reset" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            style="@style/WidgetText.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_reset" />
+        <TextView
+            android:id="@+id/quota_cycle"
+            style="@style/WidgetText.Meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:visibility="gone" />
+    </LinearLayout>
     <TextView
         android:id="@+id/quota_reset"
+        android:maxLines="2"
         style="@style/WidgetText.Number"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -114,6 +128,7 @@
 
     <TextView
         android:id="@+id/quota_status"
+        android:maxLines="2"
         style="@style/WidgetText.Meta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
