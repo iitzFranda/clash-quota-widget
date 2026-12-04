@@ -18,8 +18,8 @@
     <string name="widget_used">已使用</string>
     <string name="widget_expiry">订阅到期</string>
     <string name="widget_reset">流量重置</string>
-    <string name="widget_cycle_description">重置周期%1$s</string>
-    <string name="widget_estimated_cycle_description">重置周期%1$s，按一个日历月估算</string>
+    <string name="widget_cycle_description">重置周期已过%1$s，%2$s</string>
+    <string name="widget_estimated_cycle_description">重置周期已过约%1$s，按一个日历月估算，%2$s</string>
     <string name="widget_expiry_short">到期 %1$s</string>
     <string name="widget_reset_short">重置 %1$s</string>
     <string name="widget_updated">更新于 %1$s</string>
@@ -35,6 +35,13 @@
     <color name="widget_ink">#192D34</color>
     <color name="widget_secondary_ink">#435962</color>
     <color name="widget_track">#36435962</color>
+    <string name="widget_cycle_within">用量未超过时间进度</string>
+    <string name="widget_cycle_over">用量已超过时间进度</string>
+    <color name="cycle_within_pace">#166044</color>
+    <color name="cycle_over_pace">#A52B36</color>
+    <style name="WidgetText.Cycle" parent="WidgetText.Meta">
+        <item name="android:textStyle">bold</item>
+    </style>
     <color name="widget_fill">#006986</color>
 
     <style name="WidgetText">

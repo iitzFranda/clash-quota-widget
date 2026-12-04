@@ -33,8 +33,8 @@ public final class QuotaWidget extends AppWidgetProvider {
 
     private enum Layout { COMPACT, PORTRAIT, DETAIL, WIDE }
 
-    private static final DateTimeFormatter FULL_DATE = DateTimeFormatter.ofPattern("uuuu年MM月dd日");
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("uuuu年MM月dd日 HH:mm");
+    private static final DateTimeFormatter MONTH_DAY = DateTimeFormatter.ofPattern("MM月dd日");
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("MM月dd日 HH:mm");
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 
     @Override
@@ -182,10 +182,10 @@ public final class QuotaWidget extends AppWidgetProvider {
         String missingDate = hasReadings && !compact
                 ? context.getString(R.string.widget_date_unavailable) : empty;
         String expiry = snapshot != null && snapshot.expires > 0
-                ? FULL_DATE.format(Instant.ofEpochSecond(snapshot.expires - 1).atZone(now.getZone())) : missingDate;
+                ? MONTH_DAY.format(Instant.ofEpochSecond(snapshot.expires - 1).atZone(now.getZone())) : missingDate;
         String reset = snapshot != null && snapshot.reset > 0
-                ? (compact ? FULL_DATE : DATE_TIME).format(Instant.ofEpochSecond(snapshot.reset).atZone(now.getZone())) : missingDate;
-        String cycle = CycleProgress.label(snapshot, now);
+                ? (compact ? MONTH_DAY : DATE_TIME).format(Instant.ofEpochSecond(snapshot.reset).atZone(now.getZone())) : missingDate;
+        int elapsedPercent = CycleProgress.elapsedPercent(snapshot, now);
         String status = state;
         String lastUpdate = "";
         if (snapshot != null && snapshot.fetched > 0) {
@@ -225,12 +225,17 @@ public final class QuotaWidget extends AppWidgetProvider {
                 ? context.getString(R.string.widget_expiry_short, expiry) : expiry);
         views.setTextViewText(R.id.quota_reset, compact
                 ? context.getString(R.string.widget_reset_short, reset) : reset);
-        views.setTextViewText(R.id.quota_cycle, cycle);
-        views.setViewVisibility(R.id.quota_cycle, cycle.isEmpty() ? View.GONE : View.VISIBLE);
-        if (!cycle.isEmpty()) {
+        views.setViewVisibility(R.id.quota_cycle, elapsedPercent < 0 ? View.GONE : View.VISIBLE);
+        if (elapsedPercent >= 0) {
+            String cycle = elapsedPercent + "%";
+            boolean withinPace = CycleProgress.withinPace(elapsedPercent, ratio);
+            views.setTextViewText(R.id.quota_cycle, cycle);
+            views.setTextColor(R.id.quota_cycle, context.getColor(withinPace
+                    ? R.color.cycle_within_pace : R.color.cycle_over_pace));
             int description = snapshot.cycleStart > 0
                     ? R.string.widget_cycle_description : R.string.widget_estimated_cycle_description;
-            views.setContentDescription(R.id.quota_cycle, context.getString(description, cycle));
+            String pace = context.getString(withinPace ? R.string.widget_cycle_within : R.string.widget_cycle_over);
+            views.setContentDescription(R.id.quota_cycle, context.getString(description, cycle, pace));
         }
         views.setTextViewText(R.id.quota_status, status);
         views.setViewVisibility(R.id.quota_status, status.isEmpty() ? View.GONE : View.VISIBLE);
