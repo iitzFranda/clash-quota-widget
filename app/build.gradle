@@ -10,8 +10,8 @@ android {
         applicationId 'com.fangda.bwhwidget'
         minSdk 31
         targetSdk 36
-        versionCode 13
-        versionName '1.0.12'
+        versionCode 14
+        versionName '1.0.13'
     }
 
     compileOptions {
@@ -29,6 +29,7 @@ android {
 }
 
 dependencies {
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
     implementation 'androidx.work:work-runtime:2.11.2'
     testImplementation 'junit:junit:4.13.2'
 }

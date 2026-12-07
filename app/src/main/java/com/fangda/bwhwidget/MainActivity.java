@@ -32,12 +32,13 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import androidx.core.widget.NestedScrollView;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
 
@@ -52,6 +53,8 @@ public final class MainActivity extends Activity {
 
     private static final DateTimeFormatter EXPIRY = DateTimeFormatter.ofPattern("uuuu.MM.dd");
     private LinearLayout page;
+    private NestedScrollView scroll;
+    private SwipeRefreshLayout pullRefresh;
     private boolean editing;
     private boolean started;
     private boolean restoredWork;
@@ -95,22 +98,31 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedState) {
         super.onCreate(savedState);
+        pullRefresh = new SwipeRefreshLayout(this);
+        pullRefresh.setColorSchemeColors(getColor(R.color.widget_fill));
+        pullRefresh.setOnRefreshListener(() -> {
+            if (pending == null) {
+                requestRefresh();
+            }
+        });
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setFocusableInTouchMode(true);
         page.setBackgroundColor(getColor(R.color.app_canvas));
         page.setOnApplyWindowInsetsListener((view, insets) -> {
             var bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            pullRefresh.setProgressViewEndTarget(false, bars.top + dp(64));
             var keyboard = insets.getInsets(WindowInsets.Type.ime());
             view.setPadding(dp(24) + bars.left, dp(22) + bars.top,
                     dp(24) + bars.right, dp(24) + Math.max(bars.bottom, keyboard.bottom));
             return insets;
         });
 
-        ScrollView scroll = new ScrollView(this);
+        scroll = new NestedScrollView(this);
         scroll.setFillViewport(true);
         scroll.addView(page);
-        setContentView(scroll);
+        pullRefresh.addView(scroll);
+        setContentView(pullRefresh);
         store = getSharedPreferences("quota", Context.MODE_PRIVATE);
         if (savedState != null && savedState.containsKey("pending")) {
             pending = UUID.fromString(savedState.getString("pending"));
@@ -142,7 +154,7 @@ public final class MainActivity extends Activity {
 
     private void beginPage(String heading) {
         page.removeAllViews();
-        ((ScrollView) page.getParent()).scrollTo(0, 0);
+        scroll.scrollTo(0, 0);
         TextView title = text(heading, 24, getColor(R.color.widget_ink));
         title.setTypeface(null, Typeface.BOLD);
         page.addView(title, margins(0, 20));
@@ -150,6 +162,7 @@ public final class MainActivity extends Activity {
 
     private void showEditor() {
         editing = true;
+        pullRefresh.setEnabled(false);
         boolean configured = QuotaStore.configured(this);
         beginPage(configured ? "编辑订阅" : getString(R.string.app_name));
         TextView addressLabel = text(getString(R.string.subscription_url_label), 14, getColor(R.color.widget_ink));
@@ -219,6 +232,7 @@ public final class MainActivity extends Activity {
     private void showHome() {
         clearEditorBackHandler();
         editing = false;
+        pullRefresh.setEnabled(true);
         beginPage("订阅用量");
 
         LinearLayout card = new LinearLayout(this);
@@ -532,6 +546,7 @@ public final class MainActivity extends Activity {
             lastSuccess.setText((justRead ? "已更新 · " : "更新于 ") + formatDate(snapshot.fetched, STAMP));
         }
         lastSuccess.setVisibility(snapshot == null ? View.GONE : View.VISIBLE);
+        pullRefresh.setRefreshing(pending != null);
         refresh.setEnabled(pending == null);
         refresh.setAlpha(pending == null ? 1f : 0.65f);
         boolean vpnRequired = QuotaStore.vpnOnly(this);
